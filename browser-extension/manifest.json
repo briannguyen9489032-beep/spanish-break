@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Spanish Break Reader",
+  "version": "0.4.0",
+  "description": "Read Spanish selections and paragraphs, keep their translations, and practice saved phrases.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://api.mymemory.translated.net/*"],
+  "action": {
+    "default_title": "Spanish Break Reader",
+    "default_popup": "reader.html"
+  }
+}

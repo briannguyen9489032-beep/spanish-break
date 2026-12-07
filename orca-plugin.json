@@ -1,0 +1,23 @@
+{
+  "manifestVersion": 2,
+  "id": "spanish-break",
+  "name": "Spanish Break",
+  "version": "0.9.0",
+  "description": "Beginner Spanish practice and teaching activities with English prompts and optional Vietnamese translations.",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "sandboxed-ui",
+  "pluginApi": 1,
+  "contributes": {
+    "panels": [
+      {
+        "id": "spanish-break",
+        "title": "Spanish Break",
+        "icon": "book",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ]
+  }
+}

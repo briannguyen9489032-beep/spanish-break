@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spanish Break Reader</title>
+  <link rel="stylesheet" href="reader.css">
+  <script type="module" src="reader.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Spanish Break</h1>
+    <nav aria-label="Reader views">
+      <button id="read-tab" type="button" aria-pressed="true">Read</button>
+      <button id="review-tab" type="button" aria-pressed="false">Review</button>
+      <button id="practice-tab" type="button" aria-pressed="false">Practice</button>
+    </nav>
+  </header>
+  <main>
+    <section id="read-view" aria-label="Reader">
+      <div class="row capture">
+        <button id="capture-selection" type="button">Get selection</button>
+        <button id="capture-paragraph" type="button">Get paragraph</button>
+        <select id="target" aria-label="Translation language">
+          <option value="en">English</option>
+          <option value="vi">Vietnamese</option>
+        </select>
+      </div>
+      <div class="row field-heading">
+        <label for="spanish">Spanish</label>
+        <button id="dictionary" type="button" title="Look up the selected word in the Cambridge Spanish–English Dictionary" aria-label="Cambridge Dictionary lookup">Cambridge ↗</button>
+      </div>
+      <textarea id="spanish" lang="es" rows="3" maxlength="2000" placeholder="Select text in the tab or paste it here"></textarea>
+      <label for="meaning">Translation</label>
+      <textarea id="meaning" rows="3" maxlength="4000" placeholder="Translate or enter your own meaning"></textarea>
+      <div class="row">
+        <button class="primary" id="translate" type="button">Translate</button>
+        <button id="speak" type="button">Listen</button>
+        <button id="claude-voice" type="button" title="Copy a practice prompt and open Claude in a new tab">Claude Voice ↗</button>
+        <button id="save" type="button">Save phrase</button>
+        <button id="inline" type="button">Show on page</button>
+      </div>
+      <div id="claude-manual" hidden>
+        <label for="claude-prompt">Copy this prompt</label>
+        <textarea id="claude-prompt" rows="3" readonly></textarea>
+        <button id="claude-open" type="button">Open Claude ↗</button>
+      </div>
+      <p id="provider" class="muted"></p>
+      <button id="external-translation" type="button" hidden>Open Google Translate</button>
+    </section>
+    <section id="review-view" aria-label="Phrase review" hidden>
+      <p id="review-count" class="muted"></p>
+      <div id="review-card" hidden>
+        <p id="review-prompt" class="prompt"></p>
+        <p id="review-context" class="muted" hidden></p>
+        <p id="review-answer" class="prompt" lang="es" hidden></p>
+        <div class="row">
+          <button id="reveal" class="primary" type="button">Show Spanish</button>
+          <button id="remembered" class="primary" type="button" hidden>Remembered</button>
+          <button id="missed" type="button" hidden>Missed</button>
+        </div>
+      </div>
+      <details id="phrasebook">
+        <summary>Saved phrases</summary>
+        <ul id="saved-list"></ul>
+      </details>
+    </section>
+    <section id="practice-view" aria-label="Listening and speaking practice" hidden>
+      <audio id="practice-audio" preload="none"></audio>
+      <p id="practice-situation" class="prompt"></p>
+      <p id="practice-instruction" class="muted">Say a reply in Spanish before you check the model.</p>
+      <p id="practice-question" lang="es" hidden></p>
+      <div class="row">
+        <button id="play-question" class="primary" type="button">Listen</button>
+        <button id="read-question" type="button" aria-controls="practice-question" aria-expanded="false">Read prompt</button>
+        <button id="show-reply" type="button">Show reply</button>
+      </div>
+      <div id="practice-feedback" hidden>
+        <p id="practice-answer" class="prompt" lang="es" tabindex="-1"></p>
+        <p id="practice-english" class="muted"></p>
+        <p id="practice-vietnamese" class="muted" lang="vi" hidden></p>
+        <div class="row">
+          <button id="play-reply" type="button">Hear reply</button>
+          <button id="next-dialogue" type="button">Next situation</button>
+        </div>
+      </div>
+    </section>
+    <p id="status" role="status" aria-live="polite" hidden></p>
+  </main>
+</body>
+</html>

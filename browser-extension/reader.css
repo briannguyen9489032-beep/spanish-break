@@ -1,0 +1,46 @@
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#f7faf9, #141918);
+  --line: light-dark(#cbd7d3, #34443f);
+  --muted: light-dark(#516861, #a5b9b1);
+  --ink: light-dark(#182a25, #ebf4ef);
+  --accent: light-dark(#00664f, #97ead0);
+  --accent-ink: light-dark(#fff, #0b2b21);
+  font: 13px/1.45 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; inline-size: min(384px, 100vw); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 15px; margin: 0; }
+nav, .row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+main { padding: 12px; }
+label { display: block; font-weight: 600; margin-block: 9px 3px; }
+textarea, button, select { font: inherit; }
+textarea { display: block; inline-size: 100%; resize: vertical; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; color: inherit; background: transparent; }
+button, select { color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 4px 7px; }
+button { cursor: pointer; }
+button:hover, button[aria-pressed="true"] { border-color: var(--accent); }
+button[aria-pressed="true"] { color: var(--accent); }
+button:disabled { opacity: .55; cursor: default; }
+button.primary { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+textarea + .row, details { margin-top: 8px; }
+.capture select { margin-inline-start: auto; }
+.field-heading { justify-content: space-between; margin-block: 8px 3px; }
+.field-heading label { margin: 0; }
+.field-heading button { padding-block: 1px; }
+p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); font-size: 12px; }
+.prompt { font-size: 15px; font-weight: 650; }
+#provider, #status { margin: 8px 0 0; }
+#practice-feedback { margin-top: 8px; }
+#status { border-inline-start: 2px solid var(--accent); padding-inline-start: 8px; }
+summary { cursor: pointer; }
+ul { list-style: none; padding: 0; margin: 3px 0 0; }
+li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: start; padding: 7px 0; border-top: 1px solid var(--line); }
+li p { margin: 0; }
+li a { color: var(--accent); overflow-wrap: anywhere; }
