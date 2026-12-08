@@ -58,6 +58,49 @@ test('shows English-first new card, hides Spanish for recall, and submits with E
   assertCleanPanel(panel)
 })
 
+test('plays the displayed Spanish phrase at either speed and stops when recall hides it', async () => {
+  const originalAudio = Object.getOwnPropertyDescriptor(globalThis, 'Audio')
+  const played: Array<{ path: string; rate: number }> = []
+  let pauses = 0
+  class TestAudio {
+    playbackRate = 1
+
+    constructor(readonly url: string) {}
+
+    async play() {
+      played.push({ path: new URL(this.url).pathname, rate: this.playbackRate })
+    }
+
+    pause() {
+      pauses += 1
+    }
+  }
+
+  Object.defineProperty(globalThis, 'Audio', { configurable: true, value: TestAudio })
+  try {
+    panel = await mount(panelModule)
+    await panel.press({ text: 'Listen' })
+    await panel.press({ text: 'Slow' })
+    assert.deepEqual(played.map((clip) => clip.rate), [1, 0.75])
+    assert.ok(played.every((clip) => clip.path.endsWith('/audio/greet-good-morning.ogg')))
+    assert.equal(pauses, 1)
+
+    await panel.press({ text: 'Hide and recall' })
+    assert.equal(pauses, 2)
+    assert.equal(panel.find({ testId: 'listen' }), null)
+    await panel.press({ text: 'Show answer' })
+    await panel.press({ text: 'Listen' })
+    assert.equal(played.length, 3)
+    assertCleanPanel(panel)
+  } finally {
+    if (originalAudio) {
+      Object.defineProperty(globalThis, 'Audio', originalAudio)
+    } else {
+      Reflect.deleteProperty(globalThis, 'Audio')
+    }
+  }
+})
+
 test('shows the preceding dialogue turn in feedback and collapses it on the next card', async () => {
   const card = deck.find((item) => item.id === 'req-coffee-please')
   assert.ok(card)
@@ -204,18 +247,26 @@ test('saved phrases persist and support recall without altering the active card 
   assertCleanPanel(panel)
 })
 
-test('ignores empty and whitespace attempts without grading', async () => {
+test('Check and Enter prompt for an answer before grading', async () => {
   panel = await mount(panelModule)
   await panel.press({ text: 'Hide and recall' })
 
-  await panel.submit({ testId: 'answer-input' })
+  await panel.press({ text: 'Check' })
+  assert.equal(panel.find({ testId: 'answer-required' })?.text, 'Type an answer before checking.')
+  assert.equal(panel.find({ testId: 'answer-input' })?.props.invalid, true)
   assert.equal(panel.find({ testId: 'feedback-callout' }), null)
   assert.equal(getPersistedState(panel).phase, 'recall')
 
   await panel.type({ testId: 'answer-input' }, '   ')
-  await panel.press({ text: 'Check' })
+  await panel.submit({ testId: 'answer-input' })
+  assert.ok(panel.find({ testId: 'answer-required' }))
   assert.equal(panel.find({ testId: 'feedback-callout' }), null)
   assert.deepEqual(getPersistedState(panel).progress, {})
+
+  await panel.type({ testId: 'answer-input' }, deck[0].spanish, { replace: true })
+  assert.equal(panel.find({ testId: 'answer-required' }), null)
+  await panel.press({ text: 'Check' })
+  assert.equal(panel.find({ testId: 'feedback-callout' })?.props.tone, 'success')
   assertCleanPanel(panel)
 })
 
@@ -256,6 +307,36 @@ test('a different Spanish word gets a gloss while the original card remains due 
   assert.equal(panel.find({ testId: 'attempt-word' }), null)
   assert.equal(panel.find({ testId: 'attempt-dictionary' })?.props.href,
     'https://dictionary.cambridge.org/search/spanish-english/direct/?q=camisa')
+  assertCleanPanel(panel)
+})
+
+test('expands keyboard shortcuts when submitting a recall answer or retry', async () => {
+  const card = deck.find((item) => item.id === 'greet-how-are-you-formal')
+  assert.ok(card)
+  panel = await mount(panelModule, {
+    persisted: {
+      plugin: {
+        [STATE_KEY]: {
+          progress: {}, showVietnamese: false, activeCardId: card.id,
+          phase: 'recall', hintShown: false, feedback: null,
+        } satisfies PracticeState,
+      },
+    },
+  })
+
+  await panel.type({ testId: 'answer-input' }, `!!N~andu' y pingu~ino. Di'as con cafe'!`, { submit: true })
+  assert.equal(getPersistedState(panel).feedback?.answer, '¡Ñandú y pingüino. Días con café!')
+  assert.equal(getPersistedState(panel).feedback?.result, 'incorrect')
+  const progress = getPersistedState(panel).progress
+
+  await panel.press({ text: 'Retry' })
+  const draft = "??CO'mo esta' usted??"
+  await panel.type({ testId: 'answer-input' }, draft)
+  assert.equal(panel.valueOf({ testId: 'answer-input' }), draft)
+  await panel.press({ text: 'Check' })
+  assert.equal(getPersistedState(panel).feedback?.answer, '¿CÓmo está usted??')
+  assert.equal(getPersistedState(panel).feedback?.result, 'correct')
+  assert.deepEqual(getPersistedState(panel).progress, progress)
   assertCleanPanel(panel)
 })
 

@@ -1,10 +1,12 @@
 import { atom, Button, IconButton, List, ListItem, read, Row, set, Stack, Text, update, type OrcaNode } from 'orca'
 import { deck, type Card } from './deck.ts'
+import { renderPronunciation, stopPronunciation } from './pronunciation.tsx'
 
 const savedAtom = atom<string[]>('spanish-break:saved-phrases', [], { persist: 'plugin', version: 1 })
 const selectedAtom = atom<{ id: string; revealed: boolean } | null>(null)
 
 export function resetSavedSelection(): void {
+  stopPronunciation()
   set(selectedAtom, null)
 }
 
@@ -41,6 +43,7 @@ export function renderSavedPhrases(showVietnamese: boolean): OrcaNode {
         {selection.revealed ? (
           <Stack key="saved-answer" gap="xs">
             <Text key="saved-spanish" weight="semibold" size="md">{card.spanish}</Text>
+            {renderPronunciation(card)}
             <Text muted size="xs">{card.note}</Text>
           </Stack>
         ) : (

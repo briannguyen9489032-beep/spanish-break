@@ -21,12 +21,14 @@ import {
   type Tone,
 } from 'orca'
 import { deck, type Card as DeckCard, type DialogueTurn } from './deck.ts'
+import { renderPronunciation, stopPronunciation } from './pronunciation.tsx'
 import { renderQuickRecall, type QuickStep } from './quick.tsx'
 import { renderSavedPhrases, renderSavePhraseButton, resetSavedSelection } from './saved.tsx'
 import { renderTeaching } from './teach.tsx'
 import { lookupAttemptWord } from './word-feedback.ts'
 import {
   assessAnswer,
+  expandSpanishShortcuts,
   gradeAnswer,
   nextDueAt,
   pickCard,
@@ -148,6 +150,7 @@ const stateAtom = atom<PracticeState>(STATE_KEY, createDefaultState(), {
 
 // Keep raw input draft out of the persisted snapshot so typing with Telex/dead keys never churns disk writes.
 const draftAtom = atom('spanish-break:draft', '')
+const answerRequiredAtom = atom(false)
 const characterKeysAtom = atom<'closed' | 'lowercase' | 'uppercase'>('closed')
 const dialogueAtom = atom(false)
 const panelViewAtom = atom<'cards' | 'teach' | 'saved'>('cards')
@@ -182,7 +185,8 @@ function pickNextState(current: PracticeState, now: number): PracticeState {
   }
 }
 
-export function setup(_ctx: PanelContext): void {
+export function setup(ctx: PanelContext): void {
+  ctx.subscriptions.push({ dispose: stopPronunciation })
   const current = read(stateAtom)
   const existing = findCardById(current.activeCardId)
 
@@ -192,11 +196,11 @@ export function setup(_ctx: PanelContext): void {
         ? 'recall'
         : 'preview'
       set(stateAtom, { ...current, phase: fallbackPhase, hintShown: false, feedback: null })
-      set(draftAtom, '')
+      handleDraftChange('')
       return
     }
     if (!isAnswering(current.phase)) {
-      set(draftAtom, '')
+      handleDraftChange('')
     }
     return
   }
@@ -210,7 +214,7 @@ export function setup(_ctx: PanelContext): void {
   ) {
     set(stateAtom, next)
   }
-  set(draftAtom, '')
+  handleDraftChange('')
 }
 
 function handleToggleVietnamese(checked: boolean): void {
@@ -220,6 +224,7 @@ function handleToggleVietnamese(checked: boolean): void {
 function startQuickRecall(): void {
   const current = read(stateAtom)
   if (current.activeCardId && (current.phase === 'preview' || current.phase === 'recall')) {
+    stopPronunciation()
     set(quickSessionAtom, { cardId: current.activeCardId, step: current.phase === 'preview' ? 'study' : 'recall' })
   }
 }
@@ -227,6 +232,7 @@ function startQuickRecall(): void {
 function advanceQuickRecall(): void {
   const session = read(quickSessionAtom)
   if (session?.step === 'study' || session?.step === 'recall') {
+    stopPronunciation()
     set(quickSessionAtom, { ...session, step: session.step === 'study' ? 'recall' : 'answer' })
   }
 }
@@ -238,11 +244,12 @@ function rateQuickRecall(remembered: boolean): void {
     return
   }
 
+  stopPronunciation()
   const result = remembered ? (current.hintShown ? 'hinted' : 'correct') : 'incorrect'
   const now = Date.now()
   const progress = recordAttempt(current.progress, session.cardId, result, now)
   set(stateAtom, pickNextState({ ...current, progress }, now))
-  set(draftAtom, '')
+  handleDraftChange('')
   set(characterKeysAtom, 'closed')
   set(dialogueAtom, false)
   set(quickSessionAtom, { step: 'done' })
@@ -253,8 +260,9 @@ function handleStartRecall(): void {
   if (current.phase !== 'preview' || !findCardById(current.activeCardId)) {
     return
   }
+  stopPronunciation()
   set(stateAtom, { ...current, phase: 'recall', hintShown: false, feedback: null })
-  set(draftAtom, '')
+  handleDraftChange('')
   set(dialogueAtom, false)
 }
 
@@ -272,14 +280,16 @@ function handleShowHint(): void {
 function handleRetry(): void {
   const current = read(stateAtom)
   if (current.phase === 'feedback' && current.feedback && canRetry(current.feedback)) {
+    stopPronunciation()
     set(stateAtom, { ...current, phase: 'retry', hintShown: false, feedback: null })
-    set(draftAtom, '')
+    handleDraftChange('')
     set(dialogueAtom, false)
   }
 }
 
 function handleDraftChange(value: string): void {
   set(draftAtom, clampAnswer(value))
+  set(answerRequiredAtom, false)
 }
 
 function handleInsertCharacter(character: string): void {
@@ -288,6 +298,7 @@ function handleInsertCharacter(character: string): void {
     return
   }
   update(draftAtom, (previous) => clampAnswer(previous + character))
+  set(answerRequiredAtom, false)
 }
 
 function saveFeedback(current: PracticeState, card: DeckCard, result: AttemptResult, answer: string): void {
@@ -299,7 +310,7 @@ function saveFeedback(current: PracticeState, card: DeckCard, result: AttemptRes
     hintShown: false,
     feedback: { result, answer, retried },
   })
-  set(draftAtom, '')
+  handleDraftChange('')
   set(characterKeysAtom, 'closed')
 }
 
@@ -312,12 +323,12 @@ function handleSubmitAnswer(submittedValue?: string): void {
   if (!card) {
     return
   }
-  const rawAnswer = submittedValue ?? read(draftAtom)
-  if (rawAnswer.trim().length === 0) {
+  const storedAnswer = expandSpanishShortcuts(clampAnswer(submittedValue ?? read(draftAtom)))
+  if (storedAnswer.trim().length === 0) {
+    set(answerRequiredAtom, true)
     return
   }
 
-  const storedAnswer = clampAnswer(rawAnswer)
   const grade = gradeAnswer(card, storedAnswer)
   const result = grade === 'correct' && current.hintShown ? 'hinted' : grade
   saveFeedback(current, card, result, storedAnswer)
@@ -341,8 +352,9 @@ function handleNextCard(): void {
   if (current.phase !== 'feedback') {
     return
   }
+  stopPronunciation()
   set(stateAtom, pickNextState(current, Date.now()))
-  set(draftAtom, '')
+  handleDraftChange('')
   set(dialogueAtom, false)
 }
 
@@ -354,7 +366,7 @@ function handleCheckDue(): void {
   const next = pickNextState(current, Date.now())
   if (next.activeCardId) {
     set(stateAtom, next)
-    set(draftAtom, '')
+    handleDraftChange('')
   }
 }
 
@@ -448,6 +460,7 @@ function renderFeedback(
         <Text key="model-answer-spanish" weight="semibold" size="md">
           {model}
         </Text>
+        {renderPronunciation(card, model)}
         {dialogue.after}
         {isMistake && (!word?.meaning || feedback.result === 'accent') ? (
           <Text key="submitted-answer" muted size="xs">
@@ -500,6 +513,7 @@ function renderCardContent(
   state: PracticeState,
   draft: string,
 ): OrcaNode {
+  const answerRequired = read(answerRequiredAtom)
   const dialogueOpen = read(dialogueAtom)
   const characterKeys = read(characterKeysAtom)
   const characterKeysOpen = characterKeys !== 'closed'
@@ -567,6 +581,7 @@ function renderCardContent(
       {state.phase === 'preview' ? dialogue.after : null}
       {state.phase === 'preview' ? (
         <Stack key="preview-block" gap="xs">
+          {renderPronunciation(card)}
           <Text key="preview-note" muted size="xs">
             {card.note}
           </Text>
@@ -598,10 +613,20 @@ function renderCardContent(
             labelHidden
             placeholder="Type in Spanish…"
             maxLength={MAX_ANSWER_LENGTH}
+            invalid={answerRequired}
             value={draft}
             onChange={handleDraftChange}
             onSubmit={handleSubmitAnswer}
           />
+          {answerRequired ? (
+            <Text key="answer-required" tone="danger" size="xs">Type an answer before checking.</Text>
+          ) : (
+            <Text key="spanish-shortcuts" muted size="xs">
+              {characterKeysOpen
+                ? `Add ' after a vowel for an accent, n~ for ñ, and u~ for ü. Start with ?? for ¿ or !! for ¡.`
+                : `Type a' for á or n~ for ñ, then press Enter.`}
+            </Text>
+          )}
           <Row key="recall-actions" gap="xs" align="center" wrap>
             <Button
               key="submit-answer-btn"
@@ -749,11 +774,15 @@ export default function SpanishBreakPanel(): OrcaNode {
       {content}
       <Row key="panel-navigation" gap="xs" wrap>
         {inCards ? (
-          <Button key="open-teaching" variant="ghost" size="xs" onPress={() => set(panelViewAtom, 'teach')}>
+          <Button key="open-teaching" variant="ghost" size="xs" onPress={() => {
+            stopPronunciation()
+            set(panelViewAtom, 'teach')
+          }}>
             Teach
           </Button>
         ) : (
           <Button key="back-to-cards" variant="ghost" size="xs" onPress={() => {
+            stopPronunciation()
             set(quickSessionAtom, null)
             set(panelViewAtom, 'cards')
           }}>

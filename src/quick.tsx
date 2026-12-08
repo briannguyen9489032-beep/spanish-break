@@ -1,5 +1,6 @@
 import { Button, Row, Stack, Text, type OrcaNode } from 'orca'
 import type { Card } from './deck.ts'
+import { renderPronunciation } from './pronunciation.tsx'
 
 export type QuickStep = 'study' | 'recall' | 'answer'
 
@@ -18,7 +19,10 @@ export function renderQuickRecall(
       {step === 'recall' ? (
         <Text key="quick-instruction" muted size="xs">Say it in Spanish, aloud or in your head.</Text>
       ) : (
-        <Text key="quick-model" weight="semibold" size="md">{card.spanish}</Text>
+        <Stack gap="xs">
+          <Text key="quick-model" weight="semibold" size="md">{card.spanish}</Text>
+          {renderPronunciation(card)}
+        </Stack>
       )}
 
       {step === 'answer' ? (

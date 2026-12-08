@@ -17,6 +17,27 @@ const ACUTE_TO_PLAIN: Record<string, string> = {
   ú: 'u',
 };
 
+const SPANISH_SHORTCUTS: Record<string, string> = {
+  "a'": 'á',
+  "e'": 'é',
+  "i'": 'í',
+  "o'": 'ó',
+  "u'": 'ú',
+  'u~': 'ü',
+  'n~': 'ñ',
+};
+
+export function expandSpanishShortcuts(text: string): string {
+  return text
+    .replace(/[aeiou]'|[un]~/gi, (shortcut) => {
+      const lower = shortcut.toLowerCase();
+      const letter = SPANISH_SHORTCUTS[lower];
+      return shortcut === lower ? letter : letter.toUpperCase();
+    })
+    .replace(/(^|\s)\?\?/g, '$1¿')
+    .replace(/(^|\s)!!/g, '$1¡');
+}
+
 export function normalizeAnswer(text: string): string {
   return text
     .normalize('NFC')

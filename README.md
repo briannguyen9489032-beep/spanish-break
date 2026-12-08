@@ -16,11 +16,13 @@ For **Spanish Break Reader**, download the Reader ZIP from the latest GitHub rel
 
 - Open the book icon in the right sidebar to practice one phrase at a time.
 - Study new phrases with English prompts, then hide the Spanish and recall it. Due phrases start directly in recall. Use the **Vietnamese** switch to show a Vietnamese translation alongside the English.
+- Use **Listen** or **Slow** when a card shows its Spanish phrase, then repeat it aloud. The clips play offline and use Piper’s Spanish (Spain) voice. [Piper voice model](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_ES/davefx/medium/MODEL_CARD)
 - Open **Dialogue** on a new phrase or after answering to see a short exchange. English appears below the extra Spanish line. The **Vietnamese** switch also adds a Vietnamese translation to that line.
 - Each phrase has a short real-life situation. Tap **Hint** during recall for the first letters, or reveal the whole answer. Correct answers with a hint come back tomorrow without advancing the review interval.
 - Missed or revealed answers offer one optional **Retry**. Your next scheduled review still uses the first attempt.
 - A wrong word can teach you something new. Feedback explains familiar Spanish words, including pairs such as **si** and **sí**. Use **Cambridge** to look up a single-word answer in more detail.
 - Press Enter to submit. Open **áñ** for Spanish characters **á é í ó ú ü ñ ¿ ¡** and use **⇧** for uppercase letters. Missed accents get their own feedback.
+- For keyboard-only entry, type `'` after a vowel for an accent, `n~` for **ñ**, or `u~` for **ü**. Start a question with `??` or an exclamation with `!!`. Spanish Break converts the shortcuts when you submit. For example, type `??Co'mo esta' usted?` and press Enter for **¿Cómo está usted?**
 - When you have a short gap, use **Quick recall** to answer one card aloud or in your head. Reveal the Spanish, mark **Remembered** or **Missed**, and stop there. The rating schedules the next review.
 - Star a visible phrase and open **Saved** to practice it on demand. Saved phrases keep their situation and usage note. Opening them skips the review queue and leaves the scheduled review time in place.
 
